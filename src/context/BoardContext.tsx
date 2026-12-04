@@ -1,5 +1,5 @@
 import type { Dispatch, ReactNode } from "react";
-import { createContext, useContext, useReducer, useState } from "react";
+import { createContext, useContext, useReducer, useRef, useState } from "react";
 import type { KanbanAction, KanbanState } from "./kanbanReducer";
 import { initialKanbanState, kanbanReducer } from "./kanbanReducer";
 import type { UIAction, UIState } from "./uiReducer";
@@ -12,6 +12,7 @@ interface SaveStatus {
 const SaveStatusContext = createContext<{
   status: SaveStatus;
   setStatus: Dispatch<import("react").SetStateAction<SaveStatus>>;
+  operations: { current: { saves: number; reloading: boolean } };
 } | null>(null);
 
 export function useSaveStatus() {
@@ -37,6 +38,7 @@ export function BoardProvider({
 }) {
   const [kanbanState, kanbanDispatch] = useReducer(kanbanReducer, initialState);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({ pending: 0 });
+  const operations = useRef({ saves: 0, reloading: false });
   const [uiState, uiDispatch] = useReducer(uiReducer, initialUIState);
   return (
     <KanbanStateContext.Provider value={kanbanState}>
@@ -44,7 +46,11 @@ export function BoardProvider({
         <UIStateContext.Provider value={uiState}>
           <UIDispatchContext.Provider value={uiDispatch}>
             <SaveStatusContext.Provider
-              value={{ status: saveStatus, setStatus: setSaveStatus }}
+              value={{
+                status: saveStatus,
+                setStatus: setSaveStatus,
+                operations,
+              }}
             >
               {children}
             </SaveStatusContext.Provider>

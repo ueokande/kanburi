@@ -26,6 +26,8 @@ Drag the sidebar’s right border to resize it. Near the minimum width it snaps 
 
 The first Markdown H1 is used as the document name in the sidebar and board header. Without an H1, the filename is shown. Titles are preserved when saving; files without an H1 remain untitled. Hover over a tab to see its full path.
 
+Click the reload icon next to **Saved** to read the current board from disk after editing or syncing its Markdown file elsewhere. Kanburi asks before discarding unfinished edits and keeps the displayed board if the file cannot be read.
+
 **Settings → Restore open files on startup** is enabled by default. Kanburi remembers the open files, selected tab, and sidebar state. It reads the latest Markdown contents when restoring; missing or unreadable files are reported and skipped. Closing every tab saves an empty session. Disable restoration to start with an empty workspace.
 
 Workspace preferences and file paths are stored in `settings.toml` in the operating system’s application configuration directory for `com.kanburi.app` (for example, `$XDG_CONFIG_HOME/com.kanburi.app/` or `~/.config/com.kanburi.app/` on Linux). Board contents remain exclusively in your Markdown files. If settings cannot be read, Kanburi reports the problem without overwriting them; choose **Retry** or explicitly reset with **Use default settings**.

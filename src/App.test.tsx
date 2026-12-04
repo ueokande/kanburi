@@ -11,9 +11,13 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
 
-const { invoke, open } = vi.hoisted(() => ({ invoke: vi.fn(), open: vi.fn() }));
+const { invoke, open, confirm } = vi.hoisted(() => ({
+  invoke: vi.fn(),
+  open: vi.fn(),
+  confirm: vi.fn(),
+}));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
-vi.mock("@tauri-apps/plugin-dialog", () => ({ open, confirm: vi.fn() }));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open, confirm }));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({ onDragDropEvent: async () => () => {} }),
 }));
@@ -38,6 +42,95 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
+
+it("reloads the active file from disk and updates its tab title", async () => {
+  render(<App />);
+  const reload = await screen.findByRole("button", { name: "Reload file" });
+  invoke.mockClear();
+  invoke.mockResolvedValueOnce({
+    title: "Updated on disk",
+    columns: [{ name: "External column" }],
+    tasks: [],
+  });
+
+  fireEvent.click(reload);
+
+  expect(
+    await screen.findByRole("tab", { name: /Updated on disk/ }),
+  ).toBeTruthy();
+  expect(screen.getByRole("region", { name: "External column" })).toBeTruthy();
+  expect(
+    invoke.mock.calls.filter(([command]) => command === "load_file"),
+  ).toEqual([["load_file", { path: "/work.md" }]]);
+  expect(
+    invoke.mock.calls.some(([command]) => command === "save_current_board"),
+  ).toBe(false);
+  fireEvent.click(screen.getByRole("tab", { name: /personal.md/ }));
+  expect(screen.getByRole("region", { name: "Personal" })).toBeTruthy();
+});
+
+it("keeps the board when a reload fails and allows a retry", async () => {
+  render(<App />);
+  const reload = await screen.findByRole("button", { name: "Reload file" });
+  invoke.mockRejectedValueOnce("File not found");
+
+  fireEvent.click(reload);
+
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "File not found",
+  );
+  expect(screen.getByRole("region", { name: "Work" })).toBeTruthy();
+  fireEvent.click(reload);
+  await waitFor(() =>
+    expect(reload.getAttribute("aria-disabled")).toBe("false"),
+  );
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("waits for a pending save before allowing a manual reload", async () => {
+  render(<App />);
+  const reload = await screen.findByRole("button", { name: "Reload file" });
+  let finishSave: () => void = () => {};
+  invoke.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        finishSave = resolve;
+      }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "+ Add column" }));
+  expect(reload.getAttribute("aria-disabled")).toBe("true");
+
+  invoke.mockClear();
+  fireEvent.click(reload);
+  expect(invoke).not.toHaveBeenCalled();
+
+  await act(async () => finishSave());
+  fireEvent.click(reload);
+  await waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith("load_file", { path: "/work.md" }),
+  );
+});
+
+it("asks before discarding an unfinished task during reload", async () => {
+  render(<App />);
+  const reload = await screen.findByRole("button", { name: "Reload file" });
+  fireEvent.click(screen.getByRole("button", { name: "+ Add task" }));
+  const draft = screen.getByRole<HTMLInputElement>("textbox");
+  fireEvent.change(draft, { target: { value: "Unfinished task" } });
+  invoke.mockClear();
+  confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+  fireEvent.click(reload);
+  await waitFor(() =>
+    expect(reload.getAttribute("aria-disabled")).toBe("false"),
+  );
+  expect(draft.value).toBe("Unfinished task");
+  expect(invoke).not.toHaveBeenCalled();
+
+  fireEvent.click(reload);
+  await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+  expect(invoke.mock.calls).toEqual([["load_file", { path: "/work.md" }]]);
+});
 
 it("keeps an asynchronous edit bound to its original file when switching tabs", async () => {
   render(<App />);

@@ -13,6 +13,7 @@ export const initialUIState: UIState = {
 };
 
 export type UIAction =
+  | { type: "RESET_BOARD_UI" }
   | { type: "TOGGLE_EXPAND"; id: string }
   | { type: "CLEAR_EXPAND_IF_MATCH"; id: string }
   | { type: "START_RENAME_COLUMN"; name: string }
@@ -23,6 +24,8 @@ export type UIAction =
 
 export function uiReducer(state: UIState, action: UIAction): UIState {
   switch (action.type) {
+    case "RESET_BOARD_UI":
+      return initialUIState;
     case "TOGGLE_EXPAND":
       return {
         ...state,

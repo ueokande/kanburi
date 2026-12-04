@@ -8,13 +8,15 @@ import { useBoard } from "./useBoard";
 
 export function useSaveBoard() {
   const { filePath } = useKanbanState();
-  const { setStatus } = useSaveStatus();
+  const { operations, setStatus } = useSaveStatus();
   const { loadFromPath } = useBoard();
 
   const persistBoard = useCallback(
-    // False means the disk version was reloaded; callers must discard their edit.
+    // False means the edit must not be applied to the reloaded board.
     async (board: Board): Promise<boolean> => {
       if (!filePath) throw new Error("No file is currently open.");
+      if (operations.current.reloading) return false;
+      operations.current.saves += 1;
       setStatus((previous) => ({ pending: previous.pending + 1 }));
       try {
         try {
@@ -52,13 +54,14 @@ export function useSaveBoard() {
         setStatus((previous) => ({ ...previous, error: String(error) }));
         throw error;
       } finally {
+        operations.current.saves -= 1;
         setStatus((previous) => ({
           ...previous,
           pending: previous.pending - 1,
         }));
       }
     },
-    [filePath, loadFromPath, setStatus],
+    [filePath, loadFromPath, operations, setStatus],
   );
 
   const saveBoard = useCallback(
