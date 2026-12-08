@@ -32,8 +32,6 @@ Workspace preferences and file paths are stored in `settings.toml` in the operat
 
 > **Tip:** Keep your board file in a cloud-synced folder (iCloud Drive, Dropbox, etc.) to access it from multiple machines.
 
-Kanburi checks the displayed board when you switch tabs or return to the window. While the window is active, it watches for file changes and checks again every 30 seconds. If the file changes on disk, choose **Reload** in the board header to load that version. Saving still checks for conflicts.
-
 ## Markdown file format
 
 ```markdown
