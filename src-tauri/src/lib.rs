@@ -2,6 +2,7 @@ pub mod commands;
 pub mod markdown;
 pub mod models;
 pub mod settings;
+mod watch;
 
 use commands::{load_file, resolve_file_path, save_current_board, OpenFiles};
 use settings::{load_settings, save_settings};
@@ -16,6 +17,8 @@ pub fn run() {
             load_file,
             resolve_file_path,
             save_current_board,
+            watch::check_board_file,
+            watch::watch_board_file,
             load_settings,
             save_settings
         ])

@@ -69,7 +69,10 @@ export function WorkspaceContent({
               isLoading: false,
             }}
           >
-            <FileBoard onTitleChange={workspace.updateTitle} />
+            <FileBoard
+              active={tab.path === workspace.activeFile}
+              onTitleChange={workspace.updateTitle}
+            />
           </BoardProvider>
         </section>
       ))}

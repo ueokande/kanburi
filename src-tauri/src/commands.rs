@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::SystemTime;
@@ -33,8 +34,10 @@ pub fn load_file(app: tauri::AppHandle, path: String) -> Result<Board, String> {
     let path = PathBuf::from(resolve_file_path(path)?);
     let state = app.state::<OpenFiles>();
     let mut files = state.0.lock().map_err(|e| e.to_string())?;
-    let content = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-    let mtime = fs::metadata(&path).and_then(|m| m.modified()).ok();
+    let mut file = fs::File::open(&path).map_err(|e| e.to_string())?;
+    let mtime = file.metadata().and_then(|metadata| metadata.modified()).ok();
+    let mut content = String::new();
+    file.read_to_string(&mut content).map_err(|e| e.to_string())?;
     files.insert(path, mtime);
     Ok(parse_board(&content))
 }

@@ -62,6 +62,17 @@
   padding: 4px 8px;
   cursor: pointer;
 }
+.fileNotice {
+  padding: 8px 24px;
+  background: #fff6df;
+  color: #614817;
+  font-size: 14px;
+}
+.fileNotice button {
+  margin-left: 10px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
 @media (max-width: 720px) {
   .appHeader {
     padding: 20px 16px 12px;
