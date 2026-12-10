@@ -1,5 +1,6 @@
 import { BoardProvider } from "../context/BoardContext";
 import { fileName } from "../fileNames";
+import { useExternalBoardStatus } from "../hooks/useExternalBoardStatus";
 import type { WorkspaceController } from "../hooks/useWorkspace";
 import { FileBoard } from "./FileBoard";
 import { WelcomeScreen } from "./WelcomeScreen";
@@ -10,6 +11,7 @@ export function WorkspaceContent({
 }: {
   workspace: WorkspaceController;
 }) {
+  const diskStatus = useExternalBoardStatus(workspace.activeFile);
   return (
     <main className={styles.main}>
       {workspace.error && (
@@ -70,7 +72,9 @@ export function WorkspaceContent({
             }}
           >
             <FileBoard
-              active={tab.path === workspace.activeFile}
+              diskStatus={
+                tab.path === workspace.activeFile ? diskStatus : "unchanged"
+              }
               onTitleChange={workspace.updateTitle}
             />
           </BoardProvider>

@@ -4,22 +4,19 @@ import { KanbanColumn } from "./KanbanColumn";
 import { useSaveStatus } from "../context/BoardContext";
 import { useColumns } from "../hooks/useColumns";
 import { useBoard } from "../hooks/useBoard";
-import { useExternalBoardStatus } from "../hooks/useExternalBoardStatus";
+import type { DiskStatus } from "../hooks/useExternalBoardStatus";
 import { fileName } from "../fileNames";
 
 export function FileBoard({
-  active,
+  diskStatus,
   onTitleChange,
 }: {
-  active: boolean;
+  diskStatus: DiskStatus;
   onTitleChange: (path: string, title: string | null | undefined) => void;
 }) {
   const { board, filePath, isLoading, loadFromPath } = useBoard();
   const columns = useColumns();
   const { status } = useSaveStatus();
-  const diskStatus = useExternalBoardStatus(
-    active && !isLoading ? filePath : null,
-  );
   const [reloadError, setReloadError] = useState<string>();
   const title = board.title?.trim() || fileName(filePath ?? "");
   useEffect(() => {

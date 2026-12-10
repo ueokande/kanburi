@@ -2,17 +2,18 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
 use tauri::Manager;
 
 use crate::markdown::{parse_board, serialize_board};
 use crate::models::Board;
+use crate::watch::BoardMonitor;
 
 /// Each open file has its own conflict baseline. Saves always name their target.
-#[derive(Default)]
-pub struct OpenFiles(pub Mutex<HashMap<PathBuf, Option<SystemTime>>>);
+#[derive(Clone, Default)]
+pub struct OpenFiles(pub Arc<Mutex<HashMap<PathBuf, Option<SystemTime>>>>);
 
 #[tauri::command]
 pub fn resolve_file_path(path: String) -> Result<String, String> {
@@ -35,10 +36,16 @@ pub fn load_file(app: tauri::AppHandle, path: String) -> Result<Board, String> {
     let state = app.state::<OpenFiles>();
     let mut files = state.0.lock().map_err(|e| e.to_string())?;
     let mut file = fs::File::open(&path).map_err(|e| e.to_string())?;
-    let mtime = file.metadata().and_then(|metadata| metadata.modified()).ok();
+    let mtime = file
+        .metadata()
+        .and_then(|metadata| metadata.modified())
+        .ok();
     let mut content = String::new();
-    file.read_to_string(&mut content).map_err(|e| e.to_string())?;
-    files.insert(path, mtime);
+    file.read_to_string(&mut content)
+        .map_err(|e| e.to_string())?;
+    files.insert(path.clone(), mtime);
+    drop(files);
+    app.state::<BoardMonitor>().refresh(path);
     Ok(parse_board(&content))
 }
 
@@ -74,7 +81,10 @@ pub fn save_current_board(
 ) -> Result<(), String> {
     let state = app.state::<OpenFiles>();
     let mut files = state.0.lock().map_err(|e| e.to_string())?;
-    save_open_board(&mut files, Path::new(&path), &board, force)
+    save_open_board(&mut files, Path::new(&path), &board, force)?;
+    drop(files);
+    app.state::<BoardMonitor>().refresh(path.into());
+    Ok(())
 }
 
 #[cfg(test)]
